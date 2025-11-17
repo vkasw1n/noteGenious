@@ -8,7 +8,7 @@ import path from 'path';
 import axios from 'axios';
 import { v4 as uuidv4 } from 'uuid';
 import { getAudioUrl } from '../utils/voice.js';
-import { generateQuiz } from '../utils/quiz.js';
+import { generateQuiz } from '../utils/quiz2.js';
 import mammoth from 'mammoth';
 import { summarize } from '../controllers/noteController.js';
 
@@ -94,11 +94,20 @@ router.post('/upload', auth, upload.single('file'), async (req, res) => {
       console.log('Summary:', summary);
       const audioUrl = await getAudioUrl(summary);
       const shareId = uuidv4();
+      // parse quizCount robustly (multipart form values are strings)
+      let quizCount = 5;
+      if (req.body && typeof req.body.quizCount !== 'undefined') {
+        const n = parseInt(String(req.body.quizCount), 10);
+        if (!Number.isNaN(n) && n > 0) quizCount = Math.min(100, n);
+      }
+      console.log('Requested quizCount:', req.body.quizCount, 'parsed:', quizCount);
+      const quizItems = await generateQuiz(summary, quizCount);
+      console.log('Generated quiz items length:', Array.isArray(quizItems) ? quizItems.length : typeof quizItems);
       const note = await Note.create({
         user: req.user.id,
         originalFileName: originalname,
         summary,
-        quiz: generateQuiz(summary),
+        quiz: quizItems,
         audioUrl,
         shareId
       });

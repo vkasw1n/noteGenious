@@ -13,7 +13,7 @@ export default function Header() {
   return (
     <header className="bg-gray-950 text-white px-8 py-4 flex items-center justify-between shadow">
       <div className="flex items-center gap-4">
-        <img src="/mascot.png" alt="Logo" className="w-10 h-10" />
+        <img src="/mascot.svg" alt="Note-Genious mascot" className="w-11 h-11 rounded-md shadow-md" />
         <span className="font-bold text-xl tracking-wide">Note-Genious</span>
       </div>
       <nav className="flex gap-6 items-center">
