@@ -10,6 +10,7 @@ export default function Upload() {
   const [endPage, setEndPage] = useState(1);
   const [file, setFile] = useState(null);
   const [canSummarize, setCanSummarize] = useState(false);
+  const [modelType, setModelType] = useState('groq'); // 'groq' or 'bart'
   const fileInputRef = useRef();
 
   // Drag and drop handlers
@@ -48,6 +49,7 @@ export default function Upload() {
     formData.append('level', level);
     formData.append('startPage', startPage);
     formData.append('endPage', endPage);
+    formData.append('modelType', modelType);
     try {
       const res = await axios.post('/api/notes/upload', formData, {
         headers: { Authorization: `Bearer ${token}` }
@@ -70,6 +72,7 @@ export default function Upload() {
     formData.append('level', level);
     formData.append('startPage', startPage);
     formData.append('endPage', endPage);
+    formData.append('modelType', modelType);
     try {
       const res = await axios.post('/api/notes/upload', formData, {
         headers: { Authorization: `Bearer ${token}` }
@@ -83,7 +86,7 @@ export default function Upload() {
 
   return (
     <div className="min-h-screen bg-gray-900 flex flex-col items-center justify-center">
-      <div className="w-full max-w-xl mx-auto">
+      <div className="w-full max-w-3xl mx-auto"> {/* <-- changed from max-w-xl to max-w-3xl */}
         <div
           className={`border-2 border-dashed rounded-xl p-8 flex flex-col items-center justify-center transition-colors duration-200 ${dragActive ? 'border-purple-400 bg-gray-800' : 'border-purple-600 bg-gray-900'}`}
           onDragEnter={handleDrag}
@@ -137,6 +140,15 @@ export default function Upload() {
               placeholder="End Page"
             />
           </div>
+          <label className="text-gray-200 mb-2 font-semibold mt-4">Model Type:</label>
+          <select
+            value={modelType}
+            onChange={e => setModelType(e.target.value)}
+            className="mb-4 w-48 p-2 rounded bg-gray-800 text-white border border-purple-400"
+          >
+            <option value="groq">Groq (Llama 3)</option>
+            <option value="bart">BART (facebook/bart-large-cnn)</option>
+          </select>
         </div>
         {loading && (
           <div className="mt-6 text-purple-400 font-bold text-center">
@@ -145,13 +157,9 @@ export default function Upload() {
         )}
         {error && <div className="mt-6 text-red-400 font-bold text-center">{error}</div>}
         {result && (
-          <div className="mt-8 bg-gray-800 rounded-xl p-6 text-white shadow-lg">
+          <div className="mt-8 bg-gray-800 rounded-xl p-6 text-white shadow-lg max-w-3xl mx-auto">
             <h3 className="text-2xl font-bold mb-4">📝 Lecture Note</h3>
-            <div className="space-y-4">
-              {result.summary.split('\n').map((line, idx) => (
-                <p key={idx} className="text-gray-200">{line}</p>
-              ))}
-            </div>
+            <CleanNote summary={result.summary} />
             {result.audioUrl && (
               <div className="mb-4 mt-6">
                 <h4 className="font-semibold mb-1">Voice Narration</h4>
@@ -175,7 +183,7 @@ export default function Upload() {
         )}
         {/* Quiz Section (in your note view) */}
         {result && result.quiz && result.quiz.length > 0 && (
-          <div className="mt-8 bg-gray-800 rounded-xl p-6 text-white shadow-lg">
+          <div className="mt-8 bg-gray-800 rounded-xl p-6 text-white shadow-lg max-w-3xl mx-auto">
             <h3 className="text-2xl font-bold mb-4">🧩 Quiz</h3>
             <ul className="space-y-6">
               {result.quiz.map((q, idx) => (
@@ -194,7 +202,7 @@ export default function Upload() {
           </button>
         )}
       </div>
-      <div className="mt-8 text-gray-400 text-center text-xs max-w-xl">
+      <div className="mt-8 text-gray-400 text-center text-xs max-w-3xl">
         By uploading your file, you acknowledge that you agree to Note-Genious's Terms of Service & Community Guidelines. Please be sure not to violate others’ copyright or privacy rights.
       </div>
     </div>
@@ -237,5 +245,55 @@ function QuizQuestion({ question }) {
       )}
       {feedback && <div className="mt-2 text-purple-400 font-bold">{feedback}</div>}
     </li>
+  );
+}
+
+function CleanNote({ summary }) {
+  // Remove markdown symbols and split by lines
+  const lines = summary
+    .replace(/[#*]+/g, '') // Remove # and *
+    .split('\n')
+    .map(line => line.trim())
+    .filter(line => line.length > 0);
+
+  return (
+    <div className="bg-gray-800 rounded-xl p-6 text-white shadow-lg space-y-2">
+      {lines.map((line, idx) => {
+        // Headings: lines in ALL CAPS or ending with ":" or starting with "Definition"
+        if (
+          /^[A-Z0-9 \-()]+$/.test(line) || // ALL CAPS
+          line.match(/^[A-Za-z0-9 .\-()]+:$/) ||
+          line.toLowerCase().startsWith('definition')
+        ) {
+          return (
+            <div key={idx} className="font-bold text-lg text-purple-400 mt-4 mb-2">
+              {line}
+            </div>
+          );
+        }
+        // Numbered lists
+        if (line.match(/^\d+\./)) {
+          return (
+            <div key={idx} className="ml-4 text-gray-200">
+              {line}
+            </div>
+          );
+        }
+        // Bullet points
+        if (line.match(/^\+|^-|•/)) {
+          return (
+            <div key={idx} className="ml-8 text-gray-300">
+              {line.replace(/^(\+|-|•)\s*/, '• ')}
+            </div>
+          );
+        }
+        // Regular text
+        return (
+          <div key={idx} className="text-gray-200">
+            {line}
+          </div>
+        );
+      })}
+    </div>
   );
 }

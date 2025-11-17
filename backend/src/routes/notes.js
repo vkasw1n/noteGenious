@@ -10,7 +10,7 @@ import { v4 as uuidv4 } from 'uuid';
 import { getAudioUrl } from '../utils/voice.js';
 import { generateQuiz } from '../utils/quiz.js';
 import mammoth from 'mammoth';
-import { summarizeWithGroq } from '../controllers/noteController.js';
+import { summarize } from '../controllers/noteController.js';
 
 const router = express.Router();
 
@@ -89,7 +89,8 @@ router.post('/upload', auth, upload.single('file'), async (req, res) => {
       if (text.length > MAX_CHARS) {
         text = text.slice(0, MAX_CHARS);
       }
-      const summary = await summarizeWithGroq(text, role, level);
+      const { modelType } = req.body;
+      const summary = await summarize(text, role, level, modelType);
       console.log('Summary:', summary);
       const audioUrl = await getAudioUrl(summary);
       const shareId = uuidv4();

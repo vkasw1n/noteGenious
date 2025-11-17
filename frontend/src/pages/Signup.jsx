@@ -32,7 +32,7 @@ export default function Signup() {
           <input
             name="name"
             type="text"
-            placeholder="Name"
+            placeholder="Name"O
             value={form.name}
             onChange={handleChange}
             required
