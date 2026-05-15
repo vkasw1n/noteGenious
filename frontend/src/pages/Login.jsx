@@ -27,7 +27,12 @@ export default function Login() {
   return (
     <div className="min-h-screen bg-gray-900 flex flex-col items-center justify-center">
       <div className="bg-gray-800 rounded-xl shadow p-8 w-full max-w-md flex flex-col items-center">
-        <img src="/bunny.png" alt="Mascot" className="w-20 mb-4" />
+        <img
+            src="/mascot.svg"
+            alt="Mascot"
+            className="w-32 mb-4"
+            onError={(e) => { e.target.onerror = null; e.target.src = '/mascot.svg'; }}
+          />
         <h2 className="text-2xl font-bold text-white mb-4">Login</h2>
         <form className="w-full flex flex-col gap-4" onSubmit={handleSubmit}>
           <input
